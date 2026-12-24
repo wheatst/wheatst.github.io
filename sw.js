@@ -1,5 +1,5 @@
 /* Court Shuffle - network first, cache as a fallback so the app opens with no signal. */
-var CACHE = "court-shuffle-v4";
+var CACHE = "court-shuffle-v5";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {

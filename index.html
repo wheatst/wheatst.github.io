@@ -147,10 +147,27 @@
 
   .link{display:block;width:100%;text-align:left;border:0;background:none;
     padding:14px;font-weight:500;border-top:1px solid var(--line)}
-  .link:first-child{border-top:0}
+  .link:first-child,.link.hidden + .link{border-top:0}
   .link.warn{color:#C0392B}
   @media (prefers-color-scheme: dark){.link.warn{color:#FF8A7A}}
 
+  /* ---------- keep it on your phone ---------- */
+  .keep{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .keep img{width:44px;height:44px;border-radius:11px}
+  .keep div{flex:1 1 calc(100% - 56px)}
+  .keep strong{display:block;font-weight:600}
+  .keep span{color:var(--muted);font-size:15px}
+  .keep button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:none;font-weight:600;font-size:16px;white-space:nowrap}
+  .keep .yes{background:var(--court);border-color:var(--court);color:#fff}
+  .steps{list-style:none;margin:20px 0 0;padding:0;counter-reset:s}
+  .steps li{counter-increment:s;display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--line);font-size:19px;line-height:1.4}
+  .steps li:first-child{border-top:0}
+  .steps li:before{content:counter(s);flex:0 0 34px;height:34px;border-radius:50%;background:var(--court);color:#fff;font-weight:700;font-size:17px;display:grid;place-items:center}
+  .steps small{display:block;color:var(--muted);font-size:16px;margin-top:4px}
+  .ico{display:inline-grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:9px;background:var(--panel);vertical-align:middle;margin:0 2px}
+  .ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .ico.dots svg{stroke-width:4}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;
     background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;
     font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
@@ -216,11 +233,20 @@
 
     <div class="group">
       <div class="card">
+        <button class="link" id="keepBtn">Put this on your home screen</button>
         <button class="link" id="shareBtn">Share this app</button>
         <button class="link warn" id="clearBtn">Start a new session</button>
       </div>
-      <p class="hint">Everything is stored on this phone. No account, no signup, nothing sent anywhere.<br>Version 4</p>
+      <p class="hint">Everything is stored on this phone. No account, no signup, nothing sent anywhere.<br>Version 5</p>
     </div>
+  </div>
+</div>
+
+<div class="sheet" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet-in">
+    <div class="top"><h2 id="helpTitle">Put it on your home screen</h2><button class="done" id="closeHelp">Done</button></div>
+    <ol class="steps" id="steps"></ol>
+    <p class="hint">After that, open Court Shuffle from its icon, like any other app.</p>
   </div>
 </div>
 
@@ -453,12 +479,66 @@
     setTimeout(function(){ t.classList.remove("show"); }, 2300);
   }
 
+  /* ---------- keep it on your phone ---------- */
+  var UA = navigator.userAgent, installer = null;
+  var IPHONE = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  var ANDROID = /Android/.test(UA);
+  function installed(){ return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches; }
+  function skipped(){ try{ return localStorage.getItem("courtshuffle.keep") === "no"; }catch(e){ return false; } }
+  function skip(){ try{ localStorage.setItem("courtshuffle.keep", "no"); }catch(e){} render(); }
+  function ico(d){ return '<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + d + '"/></svg></span>'; }
+  var SHARE = ico("M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"), LINES = ico("M4 8h16M4 16h10"),
+      DOTS = ico("M5 12h.01M12 12h.01M19 12h.01").replace("ico", "ico dots"), VDOTS = ico("M12 5h.01M12 12h.01M12 19h.01").replace("ico", "ico dots");
+  // Only fixed text goes in here, never anything typed or loaded.
+  function steps(){
+    var add = "Scroll down and tap <b>Add to Home Screen</b><small>Not there? Tap <b>View More</b> first.</small>";
+    var last = "Tap <b>Add</b><small>If you see <b>Open as Web App</b>, leave it on.</small>";
+    if(IPHONE){
+      if(/Instagram|FBAN|FBAV|GSA\/|Snapchat|TikTok/.test(UA))
+        return ["Open this page in <b>Safari</b><small>Look for a menu " + DOTS + " with <b>Open in browser</b>, or type <b>wheatst.github.io</b> in Safari.</small>",
+          "Tap <b>Show me how</b> again there"];
+      if(/CriOS|FxiOS|EdgiOS/.test(UA)) return ["Tap <b>Share</b> " + SHARE + "<small>It is by the web address, or in the menu " + DOTS + "</small>", add, last];
+      var v = +((UA.match(/Version\/(\d+)/) || [])[1] || 0);
+      if(v >= 27) return ["Tap the menu " + LINES + " beside the web address, then tap <b>Share</b><small>If you see " + SHARE + " instead, tap that.</small>", add, last];
+      if(v === 26) return ["Tap <b>Share</b> " + SHARE + "<small>Don't see it? Tap " + DOTS + " beside the web address, then <b>Share</b>.</small>", add, last];
+      return ["Tap <b>Share</b> " + SHARE + "<small>It is at the bottom of the screen on an iPhone, or the top on an iPad.</small>", add, last];
+    }
+    if(ANDROID) return ["Tap the menu " + VDOTS + "<small>It is usually at the top right of the screen.</small>",
+      "Tap <b>Add to Home screen</b> or <b>Install app</b>", "Tap <b>Install</b> or <b>Add</b>"];
+    return ["On your phone, open <b>wheatst.github.io</b>", "Tap <b>Show me how</b>"];
+  }
+  function keep(){
+    if(installer){
+      var p = installer; installer = null;
+      p.prompt();
+      p.userChoice.then(function(){ render(); });
+      return;
+    }
+    $("steps").innerHTML = steps().map(function(t){ return "<li><div>" + t + "</div></li>"; }).join("");
+    $("sheet").classList.remove("open");
+    $("help").classList.add("open"); $("help").scrollTop = 0; document.body.style.overflow = "hidden";
+  }
+  function closeHelp(){ $("help").classList.remove("open"); document.body.style.overflow = ""; }
+  function keepCard(){
+    var c = el("div","keep"), img = el("img"), words = el("div"), no = el("button", null, "Not now"),
+        yes = el("button","yes", installer ? "Install" : "Show me how");
+    img.src = "./icon-192.png"; img.alt = "";
+    words.appendChild(el("strong", null, "Keep this app on your phone"));
+    words.appendChild(el("span", null, "Add it to your home screen, free."));
+    no.onclick = skip; yes.onclick = keep;
+    [img, words, no, yes].forEach(function(n){ c.appendChild(n); });
+    return c;
+  }
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); installer = e; render(); });
+  window.addEventListener("appinstalled", function(){ installer = null; skip(); });
+
   /* ---------- main screen ---------- */
   function render(){
     var main = $("main"), act = actives(), per = unit();
     main.innerHTML = "";
 
     if(!S.current){
+      if(!installed() && !skipped() && (IPHONE || ANDROID)) main.appendChild(keepCard());
       var wrap = el("div","start");
       var ask = el("div","ask");
       ask.appendChild(el("h2", null, S.mode === "players" ? "How many are playing?" : "How many teams?"));
@@ -536,6 +616,7 @@
 
   /* ---------- settings ---------- */
   function renderSettings(){
+    $("keepBtn").classList.toggle("hidden", installed());
     $("mPlayers").setAttribute("aria-pressed", S.mode === "players");
     $("mTeams").setAttribute("aria-pressed", S.mode === "teams");
     $("countLab").textContent = S.mode === "players" ? "Players" : "Teams";
@@ -597,7 +678,9 @@
 
   $("openSettings").onclick = openSheet;
   $("closeSettings").onclick = closeSheet;
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeSheet(); });
+  $("keepBtn").onclick = keep;
+  $("closeHelp").onclick = closeHelp;
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeSheet(); closeHelp(); } });
 
   $("mPlayers").onclick = function(){ setMode("players"); };
   $("mTeams").onclick = function(){ setMode("teams"); };
