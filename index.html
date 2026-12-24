@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Court Shuffle</title>
+<meta name="description" content="Pickleball rotations for open play. Count off, tap, play. Free, no signup.">
+<meta name="theme-color" content="#0E6E66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Court Shuffle">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<style>
+  :root{
+    --bg:#F3F6F2; --panel:#FFFFFF; --ink:#13211C; --muted:#5D6F68; --line:#DDE5DF;
+    --court:#0E6E66; --court-deep:#0A554F; --paint:#FFFFFF;
+    --ball:#D9E62B; --ball-ink:#1A2200;
+    --top:env(safe-area-inset-top); --bot:env(safe-area-inset-bottom);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#0E1513; --panel:#16211E; --ink:#E7EEEA; --muted:#93A69E; --line:#233029}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  html{background:var(--bg)}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    font-size:17px; line-height:1.4; -webkit-text-size-adjust:100%;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font-family:inherit;font-size:inherit;cursor:pointer;color:inherit}
+  :focus-visible{outline:3px solid var(--court);outline-offset:2px}
+
+  /* ---------- app frame ---------- */
+  .app{min-height:100%;display:flex;flex-direction:column;
+    max-width:620px;margin:0 auto;padding:calc(10px + var(--top)) 16px 0}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    height:48px;flex:0 0 auto}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px}
+  .mark{width:26px;height:26px;border-radius:7px;flex:0 0 auto}
+  .gear{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;
+    border-radius:12px;margin-right:-10px}
+  .gear svg{width:24px;height:24px;fill:var(--muted)}
+
+  main{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;padding:6px 0 16px}
+
+  /* ---------- first run ---------- */
+  .start{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:26px}
+  .ask{text-align:center}
+  .ask h2{margin:0 0 14px;font-size:19px;font-weight:600}
+  .big-step{display:flex;align-items:center;justify-content:center;gap:22px}
+  .big-step .pm{width:62px;height:62px;border-radius:19px;border:1px solid var(--line);
+    background:var(--panel);font-size:30px;font-weight:500;line-height:1}
+  .big-step output{font-size:54px;font-weight:700;min-width:92px;text-align:center;
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .hint{color:var(--muted);font-size:15px;margin:10px 0 0}
+
+  /* ---------- the board ---------- */
+  .roundline{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:0 2px}
+  .roundline h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .roundline span{color:var(--muted);font-size:15px}
+
+  .court{background:var(--court);border-radius:16px;padding:9px;
+    box-shadow:inset 0 0 0 2px var(--court-deep)}
+  .court-no{color:rgba(255,255,255,.8);font-size:13px;font-weight:600;
+    padding:1px 4px 7px;display:block;letter-spacing:.01em}
+  .play{display:flex;align-items:stretch;border:2px solid var(--paint);
+    border-radius:7px;overflow:hidden}
+  .side{flex:1;padding:12px 6px;display:flex;flex-direction:column;gap:1px;
+    align-items:center;justify-content:center;min-height:96px;
+    background:rgba(255,255,255,.06);border:0;color:#fff;font-family:inherit}
+  .side b{color:#fff;font-weight:700;font-size:36px;line-height:1.06;
+    font-variant-numeric:tabular-nums}
+  .side .tag{color:rgba(255,255,255,.7);font-size:12px;font-weight:600;
+    text-transform:none;margin-bottom:2px}
+  .net{width:4px;flex:0 0 4px;
+    background-image:linear-gradient(var(--paint) 50%, rgba(255,255,255,.45) 50%);
+    background-size:100% 9px}
+  .pickable{cursor:pointer}
+  .pickable.won{background:var(--ball)}
+  .pickable.won b,.pickable.won .tag{color:var(--ball-ink)}
+  .tapnote{color:rgba(255,255,255,.78);font-size:13px;padding:8px 4px 1px;
+    display:block;text-align:center}
+
+  .out{color:var(--muted);font-size:15px;padding:2px 4px 0}
+  .out b{color:var(--ink);font-weight:600}
+
+  /* ---------- bottom bar ---------- */
+  .bar{position:sticky;bottom:0;background:linear-gradient(to top,var(--bg) 70%,transparent);
+    padding:10px 0 calc(12px + var(--bot));display:flex;gap:10px;flex:0 0 auto}
+  .bar button{border:0;border-radius:15px;padding:17px 14px;font-weight:600;font-size:17px}
+  .primary{flex:1;background:var(--ball);color:var(--ball-ink)}
+  .ghost{background:var(--panel);border:1px solid var(--line)!important;padding-left:18px;padding-right:18px}
+  button[disabled]{opacity:.4}
+
+  /* ---------- settings sheet ---------- */
+  .sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;
+    padding:calc(10px + var(--top)) 16px calc(28px + var(--bot));display:none}
+  .sheet.open{display:block}
+  .sheet-in{max-width:620px;margin:0 auto}
+  .sheet .top h2{margin:0;font-size:19px;font-weight:600}
+  .done{border:0;background:var(--court);color:#fff;border-radius:12px;
+    padding:10px 18px;font-weight:600}
+  .group{margin:22px 0 0}
+  .group > h3{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);
+    letter-spacing:.02em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row .lab{flex:1;font-weight:500}
+  .pm{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);
+    background:var(--bg);font-size:21px;font-weight:500;line-height:1}
+  .row output{font-weight:700;min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+
+  .seg{display:flex;gap:5px;background:var(--panel);border:1px solid var(--line);
+    border-radius:13px;padding:5px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--muted);
+    padding:11px 8px;border-radius:9px;font-weight:600}
+  .seg button[aria-pressed="true"]{background:var(--court);color:#fff}
+
+  .grid{display:flex;flex-wrap:wrap;gap:8px;padding:14px}
+  .num{width:46px;height:46px;border-radius:13px;border:1px solid var(--line);
+    background:var(--bg);font-weight:600;font-variant-numeric:tabular-nums}
+  .num.sat{opacity:.38;text-decoration:line-through}
+
+  .method{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;
+    border:0;border-top:1px solid var(--line);background:none;padding:13px 14px}
+  .method:first-child{border-top:0}
+  .dot{flex:0 0 20px;width:20px;height:20px;border-radius:999px;
+    border:2px solid var(--line);margin-top:3px}
+  .method[aria-pressed="true"] .dot{border-color:var(--court);background:var(--court);
+    box-shadow:inset 0 0 0 3px var(--panel)}
+  .method strong{display:block;font-weight:600}
+  .method small{color:var(--muted);font-size:14px;line-height:1.35;display:block}
+
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:12px 14px 6px}
+  td{padding:9px 14px;border-top:1px solid var(--line)}
+  td.n,th.n{text-align:right;width:70px;font-variant-numeric:tabular-nums}
+
+  .link{display:block;width:100%;text-align:left;border:0;background:none;
+    padding:14px;font-weight:500;border-top:1px solid var(--line)}
+  .link:first-child{border-top:0}
+  .link.warn{color:#C0392B}
+  @media (prefers-color-scheme: dark){.link.warn{color:#FF8A7A}}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;
+    background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;
+    font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="top">
+    <div class="brand"><img class="mark" src="./icon-192.png" alt=""><span>Court Shuffle</span></div>
+    <button class="gear" id="openSettings" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><path d="M12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Zm7.43-2.53a7.62 7.62 0 0 0 0-1.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.93-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.3 7.3 0 0 0-1.68-.97l-.36-2.54a.5.5 0 0 0-.5-.42h-3.85a.5.5 0 0 0-.49.42l-.36 2.54a7.6 7.6 0 0 0-1.68.97l-2.39-.96a.5.5 0 0 0-.6.22L2.42 8.81a.5.5 0 0 0 .12.64l2.03 1.58a7.62 7.62 0 0 0 0 1.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.93 3.32a.5.5 0 0 0 .6.22l2.39-.96c.52.4 1.08.72 1.68.97l.36 2.54a.5.5 0 0 0 .49.42h3.85a.5.5 0 0 0 .5-.42l.36-2.54c.6-.25 1.16-.58 1.68-.97l2.39.96a.5.5 0 0 0 .6-.22l1.93-3.32a.5.5 0 0 0-.12-.64Z"/></svg>
+    </button>
+  </div>
+
+  <main id="main"></main>
+
+  <div class="bar" id="bar">
+    <button class="ghost" id="reshuffle">Reshuffle</button>
+    <button class="primary" id="next">Next round</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="sheet-in">
+    <div class="top"><h2>Settings</h2><button class="done" id="closeSettings">Done</button></div>
+
+    <div class="group">
+      <h3>WHO IS PLAYING</h3>
+      <div class="seg" role="group" aria-label="Rotate players or teams">
+        <button id="mPlayers">Players</button>
+        <button id="mTeams">Teams</button>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <div class="row">
+          <span class="lab" id="countLab">Players</span>
+          <button class="pm" id="nMinus" aria-label="One fewer">&minus;</button>
+          <output id="nOut">8</output>
+          <button class="pm" id="nPlus" aria-label="One more">+</button>
+        </div>
+        <div class="row"><span class="lab">Courts</span>
+          <button class="pm" id="cMinus" aria-label="Fewer courts">&minus;</button>
+          <output id="cOut">2</output>
+          <button class="pm" id="cPlus" aria-label="More courts">+</button>
+        </div>
+        <div class="grid" id="grid"></div>
+      </div>
+      <p class="hint">Tap a number to sit someone out for the session. Tap again to bring them back. Use + to add a latecomer as the next number.</p>
+    </div>
+
+    <div class="group">
+      <h3>HOW TO MIX</h3>
+      <div class="card"><div id="methods"></div></div>
+    </div>
+
+    <div class="group">
+      <h3>PLAY COUNTS</h3>
+      <div class="card" id="counts"></div>
+    </div>
+
+    <div class="group">
+      <div class="card">
+        <button class="link" id="shareBtn">Share this app</button>
+        <button class="link warn" id="clearBtn">Start a new session</button>
+      </div>
+      <p class="hint">Everything is stored on this phone. No account, no signup, nothing sent anywhere.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "courtshuffle.v2";
+
+  var METHODS = [
+    {id:"fair", name:"Fair mix",
+     desc:"New partners and new opponents as long as possible, games spread evenly."},
+    {id:"ladder", name:"Winners move up",
+     desc:"Court 1 is the top court. Tap the side that won; winners move up, losers move down."},
+    {id:"bynumber", name:"By number",
+     desc:"Court 1 takes the lowest numbers, court 2 the next. Count off by level."},
+    {id:"roundrobin", name:"Round robin",
+     desc:"Every pairing plays once before any repeats."},
+    {id:"random", name:"Random draw",
+     desc:"Luck of the draw. Sit-outs still rotate evenly."}
+  ];
+
+  var S = {
+    mode:"players", method:"fair", count:8, courts:2, out:{},
+    round:0, current:null, games:{}, sat:{}, partner:{}, opp:{}, used:{},
+    ladder:[], rot:0, credit:{}, lastRest:[]
+  };
+
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY); if(!raw) return;
+      var d = JSON.parse(raw);
+      if(d && typeof d === "object")
+        Object.keys(S).forEach(function(k){ if(d[k] !== undefined) S[k] = d[k]; });
+    }catch(e){}
+  }
+
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+    return a;
+  }
+  function pk(a,b){ return a<b ? a+"|"+b : b+"|"+a; }
+  function sq(n){ return n*n; }
+  function unit(){ return S.mode === "players" ? 4 : 2; }
+  function noun(n){ return S.mode === "players" ? (n===1?"player":"players") : (n===1?"team":"teams"); }
+  function label(id){ return S.mode === "players" ? String(id) : "Team " + id; }
+  function g(id){ return S.games[id] || 0; }
+  // Latecomers start level with whoever has played least, so they do not play nonstop.
+  function due(id){ return g(id) + (S.credit[id] || 0); }
+  function join(id){
+    var on = [], low = Infinity;
+    if(S.current) S.current.courts.forEach(function(m){ on = on.concat(m.t1, m.t2); });
+    actives().forEach(function(x){ if(x !== id) low = Math.min(low, due(x) + (on.indexOf(x)>=0 ? 1 : 0)); });
+    if(low < Infinity) S.credit[id] = Math.max(S.credit[id] || 0, low - g(id));
+  }
+  function actives(){ var a=[]; for(var i=1;i<=S.count;i++) if(!S.out[i]) a.push(i); return a; }
+  function pCount(a,b){ return S.partner[pk(a,b)] || 0; }
+  function oCount(a,b){ return S.opp[pk(a,b)] || 0; }
+
+  function choosePlaying(act, slots){
+    var rest = S.lastRest;
+    var a = shuffle(act.slice());
+    a.sort(function(x,y){
+      var d = due(x) - due(y); if(d) return d;
+      return (rest.indexOf(x)>=0?0:1) - (rest.indexOf(y)>=0?0:1);
+    });
+    return { playing:a.slice(0,slots), resting:a.slice(slots) };
+  }
+  function pairUp(q, useHistory){
+    var opts=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+    if(!useHistory){
+      var o = opts[Math.floor(Math.random()*3)];
+      return {t1:[q[o[0][0]],q[o[0][1]]], t2:[q[o[1][0]],q[o[1][1]]], cost:0};
+    }
+    var bo=null, bc=Infinity;
+    for(var i=0;i<3;i++){
+      var t1=[q[opts[i][0][0]],q[opts[i][0][1]]], t2=[q[opts[i][1][0]],q[opts[i][1][1]]];
+      var c = 14*sq(pCount(t1[0],t1[1])) + 14*sq(pCount(t2[0],t2[1]))
+            + sq(oCount(t1[0],t2[0])) + sq(oCount(t1[0],t2[1]))
+            + sq(oCount(t1[1],t2[0])) + sq(oCount(t1[1],t2[1]));
+      if(c<bc){bc=c;bo={t1:t1,t2:t2,cost:c};}
+    }
+    return bo;
+  }
+  function genFair(act, slots){
+    var pick = choosePlaying(act, slots), best=null, bestCost=Infinity;
+    for(var n=0;n<700;n++){
+      var arr = shuffle(pick.playing.slice()), cost=0, list=[];
+      if(S.mode === "players"){
+        for(var c=0;c<arr.length;c+=4){
+          var m = pairUp(arr.slice(c,c+4), true);
+          cost += m.cost; list.push({t1:m.t1,t2:m.t2});
+        }
+      }else{
+        for(var d=0;d<arr.length;d+=2){
+          cost += sq(oCount(arr[d],arr[d+1]));
+          list.push({t1:[arr[d]],t2:[arr[d+1]]});
+        }
+      }
+      if(cost<bestCost){bestCost=cost;best=list;if(!cost)break;}
+    }
+    S.current = {courts:best, resting:pick.resting, winner:null};
+    return true;
+  }
+  function genRandom(act, slots){
+    var pick = choosePlaying(act, slots), arr = shuffle(pick.playing.slice()), list=[];
+    if(S.mode === "players"){
+      for(var c=0;c<arr.length;c+=4){ var m = pairUp(arr.slice(c,c+4), false); list.push({t1:m.t1,t2:m.t2}); }
+    }else for(var d=0;d<arr.length;d+=2) list.push({t1:[arr[d]],t2:[arr[d+1]]});
+    S.current = {courts:list, resting:pick.resting, winner:null};
+    return true;
+  }
+  function genByNumber(act, slots){
+    var pick = choosePlaying(act, slots);
+    var arr = pick.playing.slice().sort(function(a,b){return a-b;}), list=[];
+    if(S.mode === "players"){
+      for(var c=0;c<arr.length;c+=4){
+        var q=arr.slice(c,c+4), o=[[[0,3],[1,2]],[[0,1],[2,3]],[[0,2],[1,3]]][S.rot % 3];
+        list.push({t1:[q[o[0][0]],q[o[0][1]]], t2:[q[o[1][0]],q[o[1][1]]]});
+      }
+    }else for(var d=0;d<arr.length;d+=2) list.push({t1:[arr[d]],t2:[arr[d+1]]});
+    S.current = {courts:list, resting:pick.resting.sort(function(a,b){return a-b;}), winner:null};
+    return true;
+  }
+  function genLadder(act, nCourts){
+    var per = unit(), slots = nCourts*per;
+    var l = S.ladder.filter(function(x){ return act.indexOf(x)>=0; });
+    act.forEach(function(x){ if(l.indexOf(x)<0) l.push(x); });
+    S.ladder = l;
+    var playing = l.slice(0,slots), resting = l.slice(slots), list=[];
+    if(S.mode === "players"){
+      for(var c=0;c<playing.length;c+=4){
+        var q=playing.slice(c,c+4), o=[[[0,3],[1,2]],[[0,1],[2,3]],[[0,2],[1,3]]][S.rot % 3];
+        list.push({t1:[q[o[0][0]],q[o[0][1]]], t2:[q[o[1][0]],q[o[1][1]]]});
+      }
+    }else for(var d=0;d<playing.length;d+=2) list.push({t1:[playing[d]],t2:[playing[d+1]]});
+    S.current = {courts:list, resting:resting, winner:list.map(function(){return null;})};
+    return true;
+  }
+  function genRR(act, nCourts){
+    var cands = [];
+    for(var i=0;i<act.length;i++) for(var j=i+1;j<act.length;j++){
+      var a=act[i], b=act[j];
+      if(!S.used[pk(a,b)]) cands.push([a,b]);
+    }
+    if(!cands.length) return "done";
+    shuffle(cands);
+    cands.sort(function(p,q){ return (g(p[0])+g(p[1])) - (g(q[0])+g(q[1])); });
+    var used = {}, chosen = [], want = S.mode === "players" ? nCourts*2 : nCourts;
+    for(var k=0;k<cands.length && chosen.length<want;k++){
+      var p = cands[k];
+      if(used[p[0]] || used[p[1]]) continue;
+      used[p[0]] = used[p[1]] = true; chosen.push(p);
+    }
+    var list = [], playing = [];
+    if(S.mode === "players"){
+      if(chosen.length < 2) return "done";
+      if(chosen.length % 2) chosen.pop();
+      for(var m=0;m<chosen.length;m+=2){
+        list.push({t1:chosen[m], t2:chosen[m+1], rr:true});
+        playing = playing.concat(chosen[m], chosen[m+1]);
+      }
+    }else chosen.forEach(function(p){
+      list.push({t1:[p[0]], t2:[p[1]], rr:true});
+      playing = playing.concat(p);
+    });
+    S.current = {courts:list, resting:act.filter(function(x){ return playing.indexOf(x)<0; }), winner:null};
+    return true;
+  }
+  function generate(){
+    var act = actives(), per = unit();
+    var nCourts = Math.min(S.courts, Math.floor(act.length/per));
+    if(nCourts < 1){ S.current = null; return false; }
+    S.rot++;
+    if(S.method === "ladder")     return genLadder(act, nCourts);
+    if(S.method === "roundrobin") return genRR(act, nCourts);
+    if(S.method === "bynumber")   return genByNumber(act, nCourts*per);
+    if(S.method === "random")     return genRandom(act, nCourts*per);
+    return genFair(act, nCourts*per);
+  }
+  function record(){
+    var cur = S.current; if(!cur) return;
+    cur.courts.forEach(function(m){
+      m.t1.concat(m.t2).forEach(function(id){ S.games[id] = g(id)+1; });
+      if(S.mode === "players"){
+        S.partner[pk(m.t1[0],m.t1[1])] = pCount(m.t1[0],m.t1[1])+1;
+        S.partner[pk(m.t2[0],m.t2[1])] = pCount(m.t2[0],m.t2[1])+1;
+        m.t1.forEach(function(x){ m.t2.forEach(function(y){ S.opp[pk(x,y)] = oCount(x,y)+1; }); });
+        if(m.rr){ S.used[pk(m.t1[0],m.t1[1])]=1; S.used[pk(m.t2[0],m.t2[1])]=1; }
+      }else{
+        S.opp[pk(m.t1[0],m.t2[0])] = oCount(m.t1[0],m.t2[0])+1;
+        if(m.rr) S.used[pk(m.t1[0],m.t2[0])]=1;
+      }
+    });
+    cur.resting.forEach(function(id){ S.sat[id] = (S.sat[id]||0)+1; });
+    S.lastRest = cur.resting.slice();
+
+    if(S.method === "ladder" && cur.winner){
+      var W=[], L=[];
+      cur.courts.forEach(function(m,i){
+        W.push(cur.winner[i] === 1 ? m.t2 : m.t1);
+        L.push(cur.winner[i] === 1 ? m.t1 : m.t2);
+      });
+      var order = [], n = W.length;
+      for(var i=0;i<n;i++){
+        if(i === 0) order = order.concat(W[0], n>1 ? W[1] : L[0]);
+        else if(i === n-1) order = order.concat(L[n-2], L[n-1]);
+        else order = order.concat(L[i-1], W[i+1]);
+      }
+      var rest = cur.resting.slice();
+      if(rest.length){
+        var drop = order.splice(order.length - Math.min(rest.length, order.length));
+        order = order.concat(rest, drop);
+      }
+      S.ladder = order;
+    }
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  function el(tag, cls, text){
+    var n = document.createElement(tag);
+    if(cls) n.className = cls;
+    if(text !== undefined) n.textContent = text;
+    return n;
+  }
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(function(){ t.classList.remove("show"); }, 2300);
+  }
+
+  /* ---------- main screen ---------- */
+  function render(){
+    var main = $("main"), act = actives(), per = unit();
+    main.innerHTML = "";
+
+    if(!S.current){
+      var wrap = el("div","start");
+      var ask = el("div","ask");
+      ask.appendChild(el("h2", null, S.mode === "players" ? "How many are playing?" : "How many teams?"));
+      var st = el("div","big-step");
+      var minus = el("button","pm","\u2212"); minus.setAttribute("aria-label","One fewer");
+      minus.onclick = function(){ if(S.count>per){ delete S.out[S.count]; S.count--; save(); render(); } };
+      var outp = el("output", null, String(S.count));
+      var plus = el("button","pm","+"); plus.setAttribute("aria-label","One more");
+      plus.onclick = function(){ if(S.count<40){ S.count++; join(S.count); save(); render(); } };
+      st.appendChild(minus); st.appendChild(outp); st.appendChild(plus);
+      ask.appendChild(st);
+      wrap.appendChild(ask);
+
+      var ask2 = el("div","ask");
+      ask2.appendChild(el("h2", null, "How many courts?"));
+      var st2 = el("div","big-step");
+      var cm = el("button","pm","\u2212"); cm.setAttribute("aria-label","Fewer courts");
+      cm.onclick = function(){ if(S.courts>1){ S.courts--; save(); render(); } };
+      var co = el("output", null, String(S.courts));
+      var cp = el("button","pm","+"); cp.setAttribute("aria-label","More courts");
+      cp.onclick = function(){ if(S.courts<8){ S.courts++; save(); render(); } };
+      st2.appendChild(cm); st2.appendChild(co); st2.appendChild(cp);
+      ask2.appendChild(st2);
+      ask2.appendChild(el("p","hint", act.length < per
+        ? "A game needs " + per + " " + noun(per) + "."
+        : "Everyone counts off. Remember your number."));
+      wrap.appendChild(ask2);
+      main.appendChild(wrap);
+    }else{
+      var head = el("div","roundline");
+      head.appendChild(el("h2", null, "Round " + S.round));
+      head.appendChild(el("span", null, S.current.courts.length +
+        (S.current.courts.length === 1 ? " court" : " courts")));
+      main.appendChild(head);
+
+      S.current.courts.forEach(function(m,i){
+        var c = el("div","court");
+        c.appendChild(el("span","court-no", "Court " + (i+1) +
+          (S.method === "ladder" && i === 0 ? "  ·  top court" : "")));
+        var play = el("div","play");
+        play.appendChild(sideEl(m.t1, i, 0));
+        play.appendChild(el("div","net"));
+        play.appendChild(sideEl(m.t2, i, 1));
+        c.appendChild(play);
+        if(S.method === "ladder" && S.current.winner && S.current.winner[i] === null)
+          c.appendChild(el("span","tapnote","Tap the side that won"));
+        main.appendChild(c);
+      });
+
+      if(S.current.resting.length){
+        var o = el("div","out");
+        o.appendChild(document.createTextNode("Sitting out: "));
+        o.appendChild(el("b", null, S.current.resting.map(label).join(", ")));
+        main.appendChild(o);
+      }
+    }
+
+    var needWinner = S.method === "ladder" && S.current && S.current.winner &&
+      S.current.winner.some(function(w){ return w === null; });
+    $("next").textContent = S.current ? "Next round" : "Start";
+    $("next").disabled = act.length < per || needWinner;
+    $("reshuffle").classList.toggle("hidden", !S.current);
+  }
+
+  function sideEl(ids, courtIdx, which){
+    var cur = S.current, pickable = S.method === "ladder" && cur.winner;
+    var d = document.createElement(pickable ? "button" : "div");
+    d.className = "side" + (pickable ? " pickable" : "") +
+      (pickable && cur.winner[courtIdx] === which ? " won" : "");
+    if(S.mode === "teams") d.appendChild(el("span","tag","Team"));
+    ids.forEach(function(id){ d.appendChild(el("b", null, String(id))); });
+    if(pickable) d.onclick = function(){ cur.winner[courtIdx] = which; save(); render(); };
+    return d;
+  }
+
+  /* ---------- settings ---------- */
+  function renderSettings(){
+    $("mPlayers").setAttribute("aria-pressed", S.mode === "players");
+    $("mTeams").setAttribute("aria-pressed", S.mode === "teams");
+    $("countLab").textContent = S.mode === "players" ? "Players" : "Teams";
+    $("nOut").textContent = S.count;
+    $("cOut").textContent = S.courts;
+
+    var grid = $("grid"); grid.innerHTML = "";
+    for(var i=1;i<=S.count;i++)(function(n){
+      var b = el("button","num" + (S.out[n] ? " sat" : ""), String(n));
+      b.setAttribute("aria-pressed", !S.out[n]);
+      b.onclick = function(){
+        if(S.out[n]){ delete S.out[n]; join(n); } else S.out[n] = 1;
+        save(); renderSettings(); render();
+      };
+      grid.appendChild(b);
+    })(i);
+
+    var mbox = $("methods"); mbox.innerHTML = "";
+    METHODS.forEach(function(m){
+      var b = el("button","method");
+      b.setAttribute("aria-pressed", S.method === m.id);
+      b.appendChild(el("span","dot"));
+      var box = el("div");
+      box.appendChild(el("strong", null, m.name));
+      box.appendChild(el("small", null, m.desc));
+      b.appendChild(box);
+      b.onclick = function(){
+        S.method = m.id; S.current = null; S.round = 0;
+        if(m.id === "ladder") S.ladder = [];
+        save(); renderSettings(); render();
+      };
+      mbox.appendChild(b);
+    });
+
+    var box = $("counts"); box.innerHTML = "";
+    if(!S.round){
+      var p = el("p","hint","Nothing played yet.");
+      p.style.margin = "0"; p.style.padding = "14px";
+      box.appendChild(p);
+    }else{
+      var ids = []; for(var k=1;k<=S.count;k++) ids.push(k);
+      ids.sort(function(a,b){ return g(b)-g(a) || a-b; });
+      var t = el("table"), hr = el("tr");
+      hr.innerHTML = "<th>" + (S.mode === "players" ? "Player" : "Team") +
+        "</th><th class='n'>Games</th><th class='n'>Sat</th>";
+      t.appendChild(hr);
+      ids.forEach(function(id){
+        var tr = el("tr");
+        tr.appendChild(el("td", null, label(id) + (S.out[id] ? "  ·  out" : "")));
+        var a = el("td","n", String(g(id))), b2 = el("td","n", String(S.sat[id]||0));
+        tr.appendChild(a); tr.appendChild(b2); t.appendChild(tr);
+      });
+      box.appendChild(t);
+    }
+  }
+
+  function openSheet(){ renderSettings(); $("sheet").classList.add("open"); document.body.style.overflow="hidden"; }
+  function closeSheet(){ $("sheet").classList.remove("open"); document.body.style.overflow=""; }
+
+  $("openSettings").onclick = openSheet;
+  $("closeSettings").onclick = closeSheet;
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeSheet(); });
+
+  $("mPlayers").onclick = function(){ setMode("players"); };
+  $("mTeams").onclick = function(){ setMode("teams"); };
+  function setMode(m){
+    if(S.mode === m) return;
+    S.mode = m; S.current = null; S.round = 0; S.ladder = [];
+    S.games={}; S.sat={}; S.partner={}; S.opp={}; S.used={}; S.credit={}; S.lastRest=[];
+    if(m === "teams" && S.count > 12) S.count = 8;
+    save(); renderSettings(); render();
+  }
+  $("nMinus").onclick = function(){
+    if(S.count > unit()){ delete S.out[S.count]; S.count--; save(); renderSettings(); render(); }
+  };
+  $("nPlus").onclick = function(){ if(S.count < 40){ S.count++; join(S.count); save(); renderSettings(); render(); } };
+  $("cMinus").onclick = function(){ if(S.courts > 1){ S.courts--; save(); renderSettings(); render(); } };
+  $("cPlus").onclick  = function(){ if(S.courts < 8){ S.courts++; save(); renderSettings(); render(); } };
+
+  $("next").onclick = function(){
+    if(S.current) record();
+    var r = generate();
+    if(r === "done"){ S.used = {}; r = generate(); toast("All pairings played. Starting over."); }
+    if(r === true) S.round++;
+    save(); render();
+    window.scrollTo({top:0, behavior:"smooth"});
+  };
+  $("reshuffle").onclick = function(){ var keep = S.current; if(generate() !== true) S.current = keep; save(); render(); };
+
+  $("clearBtn").onclick = function(){
+    if(!confirm("Start a new session? Rounds and play counts are cleared. Your numbers and courts stay.")) return;
+    S.round=0; S.current=null; S.games={}; S.sat={}; S.partner={}; S.opp={}; S.used={}; S.credit={}; S.lastRest=[]; S.ladder=[]; S.out={};
+    save(); renderSettings(); render(); closeSheet();
+  };
+  $("shareBtn").onclick = function(){
+    var url = location.href.split("#")[0];
+    if(navigator.share) navigator.share({title:"Court Shuffle", text:"Pickleball rotations for open play", url:url}).catch(function(){});
+    else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ toast("Link copied"); }, function(){ toast(url); });
+    else toast(url);
+  };
+
+  load(); render();
+
+  if("serviceWorker" in navigator)
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("./sw.js").catch(function(){});
+    });
+})();
+</script>
+</body>
+</html>
