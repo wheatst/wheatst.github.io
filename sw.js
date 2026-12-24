@@ -1,5 +1,5 @@
 /* Court Shuffle - network first, cache as a fallback so the app opens with no signal. */
-var CACHE = "court-shuffle-v3";
+var CACHE = "court-shuffle-v4";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -19,7 +19,8 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET" || req.url.indexOf("http") !== 0) return;
   e.respondWith(
-    fetch(req).then(function (res) {
+    // Page loads always check for a newer version first.
+    (req.mode === "navigate" ? fetch(req.url, { cache: "no-cache" }) : fetch(req)).then(function (res) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
       return res;
