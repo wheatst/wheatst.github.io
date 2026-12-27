@@ -237,7 +237,7 @@
         <button class="link" id="shareBtn">Share this app</button>
         <button class="link warn" id="clearBtn">Start a new session</button>
       </div>
-      <p class="hint">Everything is stored on this phone. No account, no signup, nothing sent anywhere.<br>Version 5</p>
+      <p class="hint">Your games stay on this phone. No account, no sign-up. Anonymous visits are counted to see how much the app is used.<br>Version 6</p>
     </div>
   </div>
 </div>
@@ -479,6 +479,15 @@
     setTimeout(function(){ t.classList.remove("show"); }, 2300);
   }
 
+  /* ---------- anonymous counter ----------
+     Sends one of a few fixed names below, never numbers, names or games. Blank code = off. */
+  var COUNTER = "courtshuffle";
+  function count(name, event){
+    if(!COUNTER || location.hostname !== "wheatst.github.io") return;
+    try{ new Image().src = "https://" + COUNTER + ".goatcounter.com/count?p=" + encodeURIComponent(name) +
+      (event ? "&e=true" : "") + "&rnd=" + Math.random().toString(36).slice(2); }catch(e){}
+  }
+
   /* ---------- keep it on your phone ---------- */
   var UA = navigator.userAgent, installer = null;
   var IPHONE = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
@@ -508,6 +517,7 @@
     return ["On your phone, open <b>wheatst.github.io</b>", "Tap <b>Show me how</b>"];
   }
   function keep(){
+    count("tapped-show-me-how", true);
     if(installer){
       var p = installer; installer = null;
       p.prompt();
@@ -702,7 +712,11 @@
     if(S.current) record();
     var r = generate();
     if(r === "done"){ S.used = {}; r = generate(); toast("All pairings played. Starting over."); }
-    if(r === true) S.round++;
+    if(r === true){
+      S.round++;
+      if(S.round === 1) count("started-a-session", true);
+      if(S.round === 3) count("played-3-rounds", true);
+    }
     save(); render();
     window.scrollTo({top:0, behavior:"smooth"});
   };
@@ -741,6 +755,7 @@
   document.addEventListener("dblclick", function(e){ e.preventDefault(); });
 
   load(); render();
+  count(installed() ? "opened-from-home-screen" : "opened-in-browser");
 
   if("serviceWorker" in navigator)
     window.addEventListener("load", function(){
